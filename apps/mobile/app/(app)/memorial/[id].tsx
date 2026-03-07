@@ -18,6 +18,7 @@ export default function MemorialScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [memorial, setMemorial] = useState<Memorial | null>(null);
   const [memories, setMemories] = useState<Memory[]>([]);
+  const [activeTab, setActiveTab] = useState<'feed' | 'gallery' | 'members'>('feed');
   const { user } = useAuthStore();
   const router = useRouter();
 
@@ -87,6 +88,35 @@ export default function MemorialScreen() {
             <Text className="text-bowie-900 font-bold text-lg">←</Text>
           </Pressable>
         </SafeAreaView>
+      </View>
+
+      {/* Tab bar */}
+      <View className="flex-row bg-white border-b border-gray-100">
+        {(['feed', 'gallery', 'members'] as const).map((tab) => (
+          <Pressable
+            key={tab}
+            onPress={() => {
+              if (tab === 'gallery') {
+                router.push(`/(app)/memorial/${id}/gallery`);
+              } else if (tab === 'members') {
+                router.push(`/(app)/memorial/${id}/members`);
+              } else {
+                setActiveTab(tab);
+              }
+            }}
+            className={`flex-1 py-3 items-center border-b-2 ${
+              activeTab === tab ? 'border-bowie-900' : 'border-transparent'
+            }`}
+          >
+            <Text
+              className={`text-sm font-medium ${
+                activeTab === tab ? 'text-bowie-900' : 'text-gray-400'
+              }`}
+            >
+              {tab === 'feed' ? 'Lembranças' : tab === 'gallery' ? 'Galeria' : 'Membros'}
+            </Text>
+          </Pressable>
+        ))}
       </View>
 
       {/* Memory feed */}

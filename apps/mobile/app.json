@@ -31,7 +31,8 @@
       "expo-apple-authentication",
       "@react-native-google-signin/google-signin",
       "expo-image",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-notifications"
     ]
   }
 }
