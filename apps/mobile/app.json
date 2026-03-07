@@ -30,7 +30,8 @@
       "expo-router",
       "expo-apple-authentication",
       "@react-native-google-signin/google-signin",
-      "expo-image"
+      "expo-image",
+      "expo-sharing"
     ]
   }
 }
