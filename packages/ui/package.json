@@ -5,6 +5,7 @@
   "main": "src/index.ts",
   "peerDependencies": {
     "react": "*",
-    "react-native": "*"
+    "react-native": "*",
+    "expo-image-picker": "*"
   }
 }
