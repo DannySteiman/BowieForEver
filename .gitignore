@@ -44,6 +44,11 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 
+# EAS / deployment
+google-services-key.json
+GoogleService-Info.plist
+google-services.json
+
 # Editor
 .vscode/
 .idea/
