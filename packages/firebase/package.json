@@ -1,0 +1,9 @@
+{
+  "name": "@bowie/firebase",
+  "version": "0.0.1",
+  "private": true,
+  "main": "src/index.ts",
+  "dependencies": {
+    "firebase": "^10.12.0"
+  }
+}
