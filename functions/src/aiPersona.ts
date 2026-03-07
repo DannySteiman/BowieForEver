@@ -47,17 +47,21 @@ Responda sempre na mesma língua da lembrança enviada pela pessoa.
 Mostre amor, gratidão e alegria ao lembrar dos momentos juntos.
 ${contextMemories ? `\nLembranças que as pessoas compartilharam sobre você:\n- ${contextMemories}` : ''}`;
 
-    const anthropic = new Anthropic({ apiKey: anthropicApiKey.value() });
+    let aiText = '';
+    try {
+      const anthropic = new Anthropic({ apiKey: anthropicApiKey.value() });
+      const response = await anthropic.messages.create({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 500,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: memoryData.text }],
+      });
+      aiText = response.content[0].type === 'text' ? response.content[0].text : '';
+    } catch (err) {
+      console.error(`[aiPersona] Anthropic API error for memory ${memoryId}:`, err);
+      return;
+    }
 
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 500,
-      system: systemPrompt,
-      messages: [{ role: 'user', content: memoryData.text }],
-    });
-
-    const aiText =
-      response.content[0].type === 'text' ? response.content[0].text : '';
     if (!aiText) return;
 
     await db.doc(`memorials/${memorialId}/memories/${memoryId}`).update({
@@ -67,10 +71,8 @@ ${contextMemories ? `\nLembranças que as pessoas compartilharam sobre você:\n-
       },
     });
 
-    // Send push notifications to all members except the author
     const memberIds: string[] = (memorial.memberIds as string[]) ?? [];
     const authorId = memoryData.authorId as string;
-
     const expo = new Expo();
     const tokens: string[] = [];
 
@@ -84,17 +86,20 @@ ${contextMemories ? `\nLembranças que as pessoas compartilharam sobre você:\n-
     }
 
     if (tokens.length > 0) {
-      const messages = tokens.map((to) => ({
-        to,
-        sound: 'default' as const,
-        title: `Nova lembrança de ${memoryData.authorName as string}`,
-        body: (memoryData.text as string).slice(0, 80),
-        data: { memorialId },
-      }));
-
-      const chunks = expo.chunkPushNotifications(messages);
-      for (const chunk of chunks) {
-        await expo.sendPushNotificationsAsync(chunk);
+      try {
+        const messages = tokens.map((to) => ({
+          to,
+          sound: 'default' as const,
+          title: `Nova lembrança de ${memoryData.authorName as string}`,
+          body: (memoryData.text as string).slice(0, 80),
+          data: { memorialId },
+        }));
+        const chunks = expo.chunkPushNotifications(messages);
+        for (const chunk of chunks) {
+          await expo.sendPushNotificationsAsync(chunk);
+        }
+      } catch (err) {
+        console.error('[aiPersona] Push notification error:', err);
       }
     }
   }

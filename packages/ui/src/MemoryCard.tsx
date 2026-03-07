@@ -32,11 +32,11 @@ export function MemoryCard({ memory, petName, currentUserId, onLike }: Props) {
   const typedResponse = useTypingText(memory.aiResponse?.text ?? '');
 
   const date = memory.createdAt
-    ? new Date((memory.createdAt as any).seconds * 1000).toLocaleDateString('pt-BR', {
+    ? (memory.createdAt as any).toDate?.()?.toLocaleDateString('pt-BR', {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
-      })
+      }) ?? ''
     : '';
 
   return (

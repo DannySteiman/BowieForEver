@@ -16,39 +16,37 @@ service cloud.firestore {
         get(/databases/$(database)/documents/memorials/$(memorialId)).data.ownerId == request.auth.uid;
     }
 
-    // Users can read any profile, only write their own
     match /users/{userId} {
       allow read: if isSignedIn();
       allow create, update: if request.auth.uid == userId;
       allow delete: if false;
     }
 
-    // Memorials
     match /memorials/{memorialId} {
       allow read: if isMember(memorialId);
       allow create: if isSignedIn();
       allow update: if isOwner(memorialId) ||
         (isMember(memorialId) &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'members']));
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['memberIds', 'members']));
       allow delete: if isOwner(memorialId);
 
-      // Memories subcollection
       match /memories/{memoryId} {
         allow read: if isMember(memorialId);
         allow create: if isMember(memorialId);
-        // Members can only update 'likes' and 'aiResponse' fields
+        // Members can only update likes; aiResponse is written by Admin SDK (bypasses rules)
         allow update: if isMember(memorialId) &&
           request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['likes', 'aiResponse']);
+            .hasOnly(['likes']);
         allow delete: if isOwner(memorialId);
       }
     }
 
-    // Invites - any signed-in user can read (to accept), owners create, system updates
     match /invites/{inviteId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn();
-      allow update: if isSignedIn();
+      allow update: if isSignedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used']);
       allow delete: if false;
     }
   }
