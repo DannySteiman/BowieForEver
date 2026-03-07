@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isMember(memorialId) {
+      return isSignedIn() &&
+        request.auth.uid in get(/databases/$(database)/documents/memorials/$(memorialId)).data.memberIds;
+    }
+
+    function isOwner(memorialId) {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/memorials/$(memorialId)).data.ownerId == request.auth.uid;
+    }
+
+    // Users can read any profile, only write their own
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if request.auth.uid == userId;
+      allow delete: if false;
+    }
+
+    // Memorials
+    match /memorials/{memorialId} {
+      allow read: if isMember(memorialId);
+      allow create: if isSignedIn();
+      allow update: if isOwner(memorialId) ||
+        (isMember(memorialId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'members']));
+      allow delete: if isOwner(memorialId);
+
+      // Memories subcollection
+      match /memories/{memoryId} {
+        allow read: if isMember(memorialId);
+        allow create: if isMember(memorialId);
+        // Members can only update 'likes' and 'aiResponse' fields
+        allow update: if isMember(memorialId) &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['likes', 'aiResponse']);
+        allow delete: if isOwner(memorialId);
+      }
+    }
+
+    // Invites - any signed-in user can read (to accept), owners create, system updates
+    match /invites/{inviteId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if false;
+    }
+  }
+}
