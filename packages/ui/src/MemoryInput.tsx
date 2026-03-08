@@ -7,8 +7,11 @@ import {
   Image,
   ScrollView,
   Alert,
+  Platform,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { TagSelector } from './TagSelector';
+import type { MemoryLocation } from '@bowie/firebase';
 
 export interface MediaPreview {
   uri: string;
@@ -16,13 +19,36 @@ export interface MediaPreview {
 }
 
 interface Props {
-  onSend: (text: string, media: MediaPreview[]) => Promise<void>;
+  onSend: (text: string, media: MediaPreview[], tags: string[], location?: MemoryLocation) => Promise<void>;
 }
 
 export function MemoryInput({ onSend }: Props) {
   const [text, setText] = useState('');
   const [media, setMedia] = useState<MediaPreview[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const [showTags, setShowTags] = useState(false);
+  const [location, setLocation] = useState<MemoryLocation | null>(null);
   const [sending, setSending] = useState(false);
+
+  async function handleAddLocation() {
+    if (location) { setLocation(null); return; }
+    try {
+      if (Platform.OS === 'web') {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, name: 'Local atual' }),
+          () => Alert.alert('Erro', 'Não foi possível obter localização.')
+        );
+        return;
+      }
+      const Location = require('expo-location');
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') return;
+      const pos = await Location.getCurrentPositionAsync({});
+      setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, name: 'Local atual' });
+    } catch {
+      Alert.alert('Erro', 'Não foi possível obter localização.');
+    }
+  }
 
   async function pickMedia() {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -53,9 +79,12 @@ export function MemoryInput({ onSend }: Props) {
     if (!text.trim() && media.length === 0) return;
     setSending(true);
     try {
-      await onSend(text.trim(), media);
+      await onSend(text.trim(), media, tags, location ?? undefined);
       setText('');
       setMedia([]);
+      setTags([]);
+      setLocation(null);
+      setShowTags(false);
     } finally {
       setSending(false);
     }
@@ -96,10 +125,36 @@ export function MemoryInput({ onSend }: Props) {
         </ScrollView>
       )}
 
+      {/* Tag selector */}
+      {showTags && (
+        <View className="px-4 pb-2">
+          <TagSelector selected={tags} onChange={setTags} />
+        </View>
+      )}
+
+      {/* Location pill */}
+      {location && (
+        <View className="px-4 pb-1 flex-row">
+          <View className="flex-row items-center gap-1 px-2 py-1 bg-bowie-50 rounded-full">
+            <Text className="text-xs">📍</Text>
+            <Text className="text-xs text-bowie-900">{location.name}</Text>
+            <Pressable onPress={() => setLocation(null)}>
+              <Text className="text-xs text-gray-400">×</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
       {/* Input row */}
       <View className="flex-row items-end gap-3 px-4 py-3">
         <Pressable onPress={pickMedia} className="pb-2 active:opacity-60">
           <Text className="text-2xl">📷</Text>
+        </Pressable>
+        <Pressable onPress={() => setShowTags(!showTags)} className="pb-2 active:opacity-60">
+          <Text className="text-2xl">{showTags ? '🏷️' : '🏷'}</Text>
+        </Pressable>
+        <Pressable onPress={handleAddLocation} className="pb-2 active:opacity-60">
+          <Text className="text-2xl">{location ? '📍' : '🗺️'}</Text>
         </Pressable>
         <TextInput
           className="flex-1 bg-gray-50 rounded-xl px-4 py-3 text-base text-gray-800"

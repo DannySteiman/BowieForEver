@@ -14,6 +14,8 @@ export interface MemorialMember {
   role: 'owner' | 'contributor' | 'viewer';
 }
 
+export type PresenceEnvironment = 'field' | 'park' | 'white' | 'night';
+
 export interface Memorial {
   id: string;
   name: string;
@@ -25,6 +27,7 @@ export interface Memorial {
   members: MemorialMember[];
   aiEnabled: boolean;
   aiPersonaPrompt?: string;
+  environment?: PresenceEnvironment;
   createdAt: Timestamp;
 }
 
@@ -38,6 +41,21 @@ export interface AIResponse {
   generatedAt: Timestamp;
 }
 
+export type ReactionType = 'love' | 'missYou' | 'funny' | 'like';
+
+export interface Reactions {
+  love: string[];
+  missYou: string[];
+  funny: string[];
+  like: string[];
+}
+
+export interface MemoryLocation {
+  lat: number;
+  lng: number;
+  name?: string;
+}
+
 export interface Memory {
   id: string;
   memorialId: string;
@@ -46,7 +64,10 @@ export interface Memory {
   text: string;
   mediaUrls: MediaItem[];
   aiResponse?: AIResponse;
-  likes: string[];
+  likes: string[];          // keep for backwards compat during migration
+  reactions?: Reactions;    // new reactions map
+  tags?: string[];
+  location?: MemoryLocation;
   createdAt: Timestamp;
 }
 
@@ -58,4 +79,30 @@ export interface Invite {
   token: string;
   expiresAt: Timestamp;
   used: boolean;
+}
+
+export interface Album {
+  id: string;
+  memorialId: string;
+  name: string;
+  coverUrl?: string;
+  mediaUrls: MediaItem[];
+  createdAt: Timestamp;
+}
+
+export interface Comment {
+  id: string;
+  memoryId: string;
+  authorId: string;
+  authorName: string;
+  text: string;
+  createdAt: Timestamp;
+}
+
+export interface ChatMessage {
+  id: string;
+  memorialId: string;
+  role: 'user' | 'assistant';
+  text: string;
+  createdAt: Timestamp;
 }

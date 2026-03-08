@@ -9,8 +9,10 @@ import {
   updateProfile,
   User as FirebaseUser,
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db } from './config';
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { auth, db, storage } from './config';
+import type { User } from './types';
 
 export async function registerWithEmail(
   email: string,
@@ -61,6 +63,25 @@ async function ensureUserDocument(user: FirebaseUser): Promise<void> {
       createdAt: serverTimestamp(),
     });
   }
+}
+
+export async function uploadAvatar(userId: string, uri: string): Promise<string> {
+  const response = await fetch(uri);
+  const blob = await response.blob();
+  const storageRef = ref(storage, `users/${userId}/avatar.jpg`);
+  await uploadBytes(storageRef, blob);
+  const url = await getDownloadURL(storageRef);
+  if (auth.currentUser) {
+    await updateProfile(auth.currentUser, { photoURL: url });
+  }
+  await updateDoc(doc(db, 'users', userId), { avatarUrl: url });
+  return url;
+}
+
+export async function getUser(userId: string): Promise<User | null> {
+  const snap = await getDoc(doc(db, 'users', userId));
+  if (!snap.exists()) return null;
+  return { id: snap.id, ...snap.data() } as User;
 }
 
 export async function signOut(): Promise<void> {

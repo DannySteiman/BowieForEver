@@ -1,10 +1,21 @@
-import { Text, View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { View, ActivityIndicator } from 'react-native';
+import { useAuthStore } from '../stores/authStore';
 
-export default function HomeScreen() {
-  return (
-    <View className="flex-1 items-center justify-center bg-cream">
-      <Text className="text-4xl font-bold text-bowie-900">Bowie Forever</Text>
-      <Text className="text-sm text-gray-400 mt-2 tracking-widest">LIVING MEMORIAL</Text>
-    </View>
-  );
+export default function Index() {
+  const { user, loading } = useAuthStore();
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#faf6f0' }}>
+        <ActivityIndicator size="large" color="#3d2b1f" />
+      </View>
+    );
+  }
+
+  if (user) {
+    return <Redirect href="/(app)/home" />;
+  }
+
+  return <Redirect href="/(auth)/welcome" />;
 }

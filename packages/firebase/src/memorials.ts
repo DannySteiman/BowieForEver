@@ -4,6 +4,7 @@ import {
   addDoc,
   updateDoc,
   getDoc,
+  deleteDoc,
   query,
   where,
   onSnapshot,
@@ -76,4 +77,15 @@ export async function addMemberToMemorial(
     memberIds: arrayUnion(userId),
     members: arrayUnion({ userId, role }),
   });
+}
+
+export async function updateMemorial(
+  memorialId: string,
+  data: Partial<Pick<Memorial, 'aiEnabled' | 'name' | 'species' | 'breed' | 'heroImageUrl' | 'environment'>>
+): Promise<void> {
+  await updateDoc(doc(db, 'memorials', memorialId), data);
+}
+
+export async function deleteMemorial(memorialId: string): Promise<void> {
+  await deleteDoc(doc(db, 'memorials', memorialId));
 }

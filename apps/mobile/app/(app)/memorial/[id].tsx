@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, FlatList, Alert, StatusBar, Pressable } from 'react-native';
+import { View, Text, FlatList, Alert, StatusBar, Pressable, ScrollView } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,8 +9,9 @@ import {
   subscribeToMemories,
   addMemory,
   toggleLike,
+  toggleReaction,
 } from '@bowie/firebase';
-import type { Memorial, Memory } from '@bowie/firebase';
+import type { Memorial, Memory, ReactionType } from '@bowie/firebase';
 import { MemoryCard, MemoryInput } from '@bowie/ui';
 import { useAuthStore } from '../../../stores/authStore';
 
@@ -18,7 +19,8 @@ export default function MemorialScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [memorial, setMemorial] = useState<Memorial | null>(null);
   const [memories, setMemories] = useState<Memory[]>([]);
-  const [activeTab, setActiveTab] = useState<'feed' | 'gallery' | 'members'>('feed');
+  const [activeTab, setActiveTab] = useState<'feed' | 'gallery' | 'members' | 'timeline' | 'albums' | 'map'>('feed');
+  const [activeTag, setActiveTag] = useState<string | null>(null);
   const { user } = useAuthStore();
   const router = useRouter();
 
@@ -30,7 +32,9 @@ export default function MemorialScreen() {
 
   async function handleSend(
     text: string,
-    mediaUris: { uri: string; type: 'photo' | 'video' }[]
+    mediaUris: { uri: string; type: 'photo' | 'video' }[],
+    tags: string[] = [],
+    location?: { lat: number; lng: number; name?: string }
   ) {
     if (!user || !id) return;
     try {
@@ -40,6 +44,8 @@ export default function MemorialScreen() {
         authorName: user.displayName || 'Anônimo',
         text,
         mediaUris,
+        tags,
+        location,
       });
     } catch (e: any) {
       Alert.alert('Erro ao enviar', e.message);
@@ -50,6 +56,11 @@ export default function MemorialScreen() {
     if (!user || !id) return;
     const liked = memory.likes.includes(user.uid);
     toggleLike(id, memory.id, user.uid, liked).catch(() => {});
+  }
+
+  async function handleReact(memory: Memory, reactionType: ReactionType) {
+    if (!user || !id) return;
+    await toggleReaction(id, memory.id, user.uid, reactionType);
   }
 
   return (
@@ -84,44 +95,106 @@ export default function MemorialScreen() {
         </View>
         {/* Back button */}
         <SafeAreaView className="absolute top-0 left-0 right-0">
-          <Pressable onPress={() => router.back()} className="ml-4 mt-2 w-10 h-10 items-center justify-center rounded-full bg-white/80">
-            <Text className="text-bowie-900 font-bold text-lg">←</Text>
-          </Pressable>
+          <View className="flex-row items-center justify-between px-4 mt-2">
+            <Pressable onPress={() => router.back()} className="w-10 h-10 items-center justify-center rounded-full bg-white/80">
+              <Text className="text-bowie-900 font-bold text-lg">←</Text>
+            </Pressable>
+            <View className="flex-row gap-2">
+              <Pressable
+                onPress={() => router.push(`/(app)/memorial/${id}/chat` as any)}
+                className="w-9 h-9 rounded-full bg-black/30 items-center justify-center"
+              >
+                <Text className="text-white text-base">💬</Text>
+              </Pressable>
+              {user?.uid === memorial?.ownerId && (
+                <Pressable
+                  onPress={() => router.push(`/(app)/memorial/${id}/settings` as any)}
+                  className="w-9 h-9 rounded-full bg-black/30 items-center justify-center"
+                >
+                  <Text className="text-white text-base">⚙️</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
         </SafeAreaView>
       </View>
 
       {/* Tab bar */}
-      <View className="flex-row bg-white border-b border-gray-100">
-        {(['feed', 'gallery', 'members'] as const).map((tab) => (
-          <Pressable
-            key={tab}
-            onPress={() => {
-              if (tab === 'gallery') {
-                router.push(`/(app)/memorial/${id}/gallery`);
-              } else if (tab === 'members') {
-                router.push(`/(app)/memorial/${id}/members`);
-              } else {
-                setActiveTab(tab);
-              }
-            }}
-            className={`flex-1 py-3 items-center border-b-2 ${
-              activeTab === tab ? 'border-bowie-900' : 'border-transparent'
-            }`}
-          >
-            <Text
-              className={`text-sm font-medium ${
-                activeTab === tab ? 'text-bowie-900' : 'text-gray-400'
+      <View className="bg-white border-b border-gray-100">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row' }}>
+          {(
+            [
+              { key: 'feed', label: 'Lembranças' },
+              { key: 'gallery', label: 'Galeria' },
+              { key: 'timeline', label: 'Linha do Tempo' },
+              { key: 'albums', label: 'Álbuns' },
+              { key: 'map', label: 'Mapa' },
+              { key: 'members', label: 'Membros' },
+            ] as const
+          ).map(({ key, label }) => (
+            <Pressable
+              key={key}
+              onPress={() => {
+                if (key === 'gallery') {
+                  router.push(`/(app)/memorial/${id}/gallery`);
+                } else if (key === 'members') {
+                  router.push(`/(app)/memorial/${id}/members`);
+                } else if (key === 'timeline') {
+                  router.push(`/(app)/memorial/${id}/timeline` as any);
+                } else if (key === 'albums') {
+                  router.push(`/(app)/memorial/${id}/albums` as any);
+                } else if (key === 'map') {
+                  router.push(`/(app)/memorial/${id}/map` as any);
+                } else {
+                  setActiveTab(key);
+                }
+              }}
+              className={`px-4 py-3 border-b-2 ${
+                activeTab === key ? 'border-bowie-900' : 'border-transparent'
               }`}
             >
-              {tab === 'feed' ? 'Lembranças' : tab === 'gallery' ? 'Galeria' : 'Membros'}
-            </Text>
-          </Pressable>
-        ))}
+              <Text
+                className={`text-sm font-medium ${
+                  activeTab === key ? 'text-bowie-900' : 'text-gray-400'
+                }`}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
       </View>
+
+      {/* Tag filter bar */}
+      {(() => {
+        const allTags = Array.from(new Set(memories.flatMap((m) => (m as any).tags ?? []))) as string[];
+        if (allTags.length === 0) return null;
+        return (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-4 py-2 bg-cream">
+            <View className="flex-row gap-2">
+              <Pressable
+                onPress={() => setActiveTag(null)}
+                className={`px-3 py-1.5 rounded-full border ${!activeTag ? 'bg-bowie-900 border-bowie-900' : 'bg-white border-gray-200'}`}
+              >
+                <Text className={`text-xs font-medium ${!activeTag ? 'text-white' : 'text-gray-600'}`}>Todas</Text>
+              </Pressable>
+              {allTags.map((tag) => (
+                <Pressable
+                  key={tag}
+                  onPress={() => setActiveTag(activeTag === tag ? null : tag)}
+                  className={`px-3 py-1.5 rounded-full border ${activeTag === tag ? 'bg-bowie-900 border-bowie-900' : 'bg-white border-gray-200'}`}
+                >
+                  <Text className={`text-xs font-medium ${activeTag === tag ? 'text-white' : 'text-gray-600'}`}>#{tag}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </ScrollView>
+        );
+      })()}
 
       {/* Memory feed */}
       <FlatList
-        data={memories}
+        data={activeTag ? memories.filter((m) => ((m as any).tags ?? []).includes(activeTag)) : memories}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <MemoryCard
@@ -129,6 +202,8 @@ export default function MemorialScreen() {
             petName={memorial?.name ?? 'Memorial'}
             currentUserId={user?.uid ?? ''}
             onLike={() => handleLike(item)}
+            onPress={() => router.push(`/(app)/memorial/${id}/memory/${item.id}`)}
+            onReact={(type) => handleReact(item, type)}
           />
         )}
         contentContainerStyle={{ paddingTop: 16, paddingBottom: 16 }}

@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { View, Text, Image, Pressable, ScrollView } from 'react-native';
-import type { Memory } from '@bowie/firebase';
+import type { Memory, ReactionType } from '@bowie/firebase';
+import { ReactionBar } from './ReactionBar';
 
 interface Props {
   memory: Memory;
   petName: string;
   currentUserId: string;
   onLike: () => void;
+  onPress?: () => void;
+  onReact?: (type: ReactionType) => void;
 }
 
 function useTypingText(text: string, speed = 25): string {
@@ -27,8 +30,7 @@ function useTypingText(text: string, speed = 25): string {
   return displayed;
 }
 
-export function MemoryCard({ memory, petName, currentUserId, onLike }: Props) {
-  const liked = memory.likes.includes(currentUserId);
+export function MemoryCard({ memory, petName, currentUserId, onLike, onPress, onReact }: Props) {
   const typedResponse = useTypingText(memory.aiResponse?.text ?? '');
 
   const date = memory.createdAt
@@ -40,7 +42,7 @@ export function MemoryCard({ memory, petName, currentUserId, onLike }: Props) {
     : '';
 
   return (
-    <View className="mb-5 px-4">
+    <Pressable onPress={onPress} className="mb-5 px-4 active:opacity-80">
       {/* User memory bubble */}
       <View className="bg-white rounded-2xl rounded-tl-sm p-4 shadow-sm">
         <View className="flex-row justify-between items-center mb-2">
@@ -69,16 +71,12 @@ export function MemoryCard({ memory, petName, currentUserId, onLike }: Props) {
           </ScrollView>
         )}
 
-        {/* Like row */}
-        <Pressable
-          onPress={onLike}
-          className="flex-row items-center gap-1 mt-3 self-start"
-        >
-          <Text className="text-lg">{liked ? '❤️' : '🤍'}</Text>
-          {memory.likes.length > 0 && (
-            <Text className="text-sm text-gray-400">{memory.likes.length}</Text>
-          )}
-        </Pressable>
+        {/* Reaction bar */}
+        <ReactionBar
+          reactions={memory.reactions}
+          currentUserId={currentUserId}
+          onReact={onReact ?? (() => {})}
+        />
       </View>
 
       {/* AI response bubble — only shown when aiResponse exists */}
@@ -95,6 +93,6 @@ export function MemoryCard({ memory, petName, currentUserId, onLike }: Props) {
           </Text>
         </View>
       )}
-    </View>
+    </Pressable>
   );
 }

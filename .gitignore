@@ -55,3 +55,4 @@ google-services.json
 *.swp
 *.swo
 .worktrees
+service-account.json

@@ -34,11 +34,29 @@ service cloud.firestore {
       match /memories/{memoryId} {
         allow read: if isMember(memorialId);
         allow create: if isMember(memorialId);
-        // Members can only update likes; aiResponse is written by Admin SDK (bypasses rules)
+        // Members can update likes and reactions; aiResponse is written by Admin SDK (bypasses rules)
         allow update: if isMember(memorialId) &&
           request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['likes']);
+            .hasOnly(['likes', 'reactions']);
         allow delete: if isOwner(memorialId);
+
+        match /comments/{commentId} {
+          allow read: if isMember(memorialId);
+          allow create: if isMember(memorialId) &&
+            request.resource.data.authorId == request.auth.uid;
+          allow delete: if isOwner(memorialId);
+        }
+      }
+
+      match /albums/{albumId} {
+        allow read: if isMember(memorialId);
+        allow create, update: if isMember(memorialId);
+        allow delete: if isOwner(memorialId);
+      }
+
+      match /chat/{msgId} {
+        allow read: if isMember(memorialId);
+        allow create: if isMember(memorialId);
       }
     }
 

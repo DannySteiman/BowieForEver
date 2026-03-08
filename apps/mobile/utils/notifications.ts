@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@bowie/firebase';
 
@@ -13,6 +14,7 @@ Notifications.setNotificationHandler({
 });
 
 export async function registerForPushNotifications(userId: string): Promise<void> {
+  if (Platform.OS === 'web') return;
   if (!Device.isDevice) {
     console.log('Push notifications not available in simulator');
     return;

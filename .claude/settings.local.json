@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx expo:*)",
+      "Bash(npm ls:*)",
+      "Bash(ls:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run:*)",
+      "Bash(netstat -ano)",
+      "Bash(xargs -I{} taskkill /PID {} /F)",
+      "Bash(netstat:*)",
+      "Bash(taskkill:*)",
+      "Bash(cmd:*)",
+      "Bash(powershell:*)",
+      "mcp__playwright__browser_navigate",
+      "mcp__plugin_playwright_playwright__browser_navigate",
+      "Bash(gsutil version:*)",
+      "Bash(npx firebase-tools:*)",
+      "Bash(node:*)",
+      "mcp__playwright__browser_take_screenshot",
+      "mcp__playwright__browser_snapshot",
+      "mcp__playwright__browser_click",
+      "mcp__playwright__browser_fill_form",
+      "mcp__playwright__browser_file_upload",
+      "mcp__playwright__browser_console_messages",
+      "Bash(npx firebase:*)",
+      "Bash(GOOGLE_APPLICATION_CREDENTIALS=\"C:/Users/user/Documents/BowieForEver/service-account.json\" npx firebase:*)"
+    ]
+  }
+}
