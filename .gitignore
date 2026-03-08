@@ -54,3 +54,4 @@ google-services.json
 .idea/
 *.swp
 *.swo
+.worktrees
