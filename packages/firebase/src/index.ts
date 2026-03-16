@@ -6,3 +6,5 @@ export * from './memories';
 export * from './invites';
 export * from './albums';
 export * from './chat';
+export * from './functions';
+export * from './petAsset';

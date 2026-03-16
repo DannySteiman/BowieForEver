@@ -6,3 +6,6 @@ if (admin.apps.length === 0) {
 }
 
 export { generateAIResponse } from './aiPersona';
+export { respondToChat } from './chatPersona';
+export { getIdlePresenceMessage } from './idlePresence';
+export { processPetAsset } from './petAssetPipeline';

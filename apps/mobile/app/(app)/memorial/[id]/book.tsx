@@ -3,7 +3,7 @@ import { View, Text, Pressable, ActivityIndicator, Alert, Platform } from 'react
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { getMemorial, subscribeToMemories } from '@bowie/firebase';
-import { generateMemoryBookHTML } from '../../../../../utils/memoryBookTemplate';
+import { generateMemoryBookHTML } from '../../../../utils/memoryBookTemplate';
 import type { Memorial, Memory } from '@bowie/firebase';
 
 export default function MemoryBookScreen() {

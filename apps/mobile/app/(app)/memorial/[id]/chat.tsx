@@ -1,14 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   View, Text, FlatList, TextInput, Pressable,
-  KeyboardAvoidingView, Platform, ActivityIndicator,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  addChatMessage, subscribeToChat, getMemorial,
+  addChatMessage, subscribeToChat, getMemorial, clearChat,
 } from '@bowie/firebase';
-import { useAuthStore } from '../../../../../stores/authStore';
+import { useAuthStore } from '../../../../stores/authStore';
 import type { ChatMessage, Memorial } from '@bowie/firebase';
 
 export default function ChatScreen() {
@@ -16,7 +16,6 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [memorial, setMemorial] = useState<Memorial | null>(null);
   const [input, setInput] = useState('');
-  const [thinking, setThinking] = useState(false);
   const { user } = useAuthStore();
   const router = useRouter();
   const listRef = useRef<FlatList>(null);
@@ -26,17 +25,32 @@ export default function ChatScreen() {
     return subscribeToChat(id, setMessages);
   }, [id]);
 
+  // Bowie is "thinking" when the last message is from the user (Cloud Function hasn't replied yet)
+  const thinking = messages.length > 0 && messages[messages.length - 1].role === 'user';
+
+  function handleClearChat() {
+    Alert.alert(
+      'Clear conversation',
+      'This will permanently delete all messages. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear',
+          style: 'destructive',
+          onPress: async () => {
+            await clearChat(id);
+          },
+        },
+      ]
+    );
+  }
+
   async function handleSend() {
     if (!input.trim() || thinking) return;
     const userText = input.trim();
     setInput('');
     await addChatMessage(id, 'user', userText);
-
-    setThinking(true);
-    // Placeholder response — replace with Cloud Function call when Blaze plan is active
-    const aiText = `[Resposta de ${memorial?.name ?? 'seu pet'} — configure Cloud Functions no plano Blaze para ativar respostas reais da IA.]`;
-    await addChatMessage(id, 'assistant', aiText);
-    setThinking(false);
+    // Cloud Function respondToChat writes Bowie's reply automatically via Firestore trigger.
   }
 
   return (
@@ -49,10 +63,13 @@ export default function ChatScreen() {
           </Pressable>
           <View className="flex-1">
             <Text className="text-bowie-900 font-bold text-base">
-              Conversar sobre {memorial?.name}
+              Conversar com {memorial?.name}
             </Text>
             <Text className="text-gray-400 text-xs">Guardian de memórias ✨</Text>
           </View>
+          <Pressable onPress={handleClearChat} hitSlop={8}>
+            <Text className="text-gray-400 text-lg">🗑</Text>
+          </Pressable>
         </View>
 
         {/* Messages */}
@@ -92,7 +109,7 @@ export default function ChatScreen() {
         {thinking && (
           <View className="px-4 pb-2 flex-row items-center gap-2">
             <ActivityIndicator size="small" color="#3b82f6" />
-            <Text className="text-bowie-500 text-sm italic">Pensando...</Text>
+            <Text className="text-bowie-500 text-sm italic">{memorial?.name ?? 'Bowie'} está pensando...</Text>
           </View>
         )}
 
@@ -100,7 +117,7 @@ export default function ChatScreen() {
         <View className="flex-row items-center gap-2 px-4 py-3 bg-white border-t border-gray-100">
           <TextInput
             className="flex-1 bg-gray-50 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm text-gray-800"
-            placeholder={`Pergunte sobre ${memorial?.name ?? 'o pet'}...`}
+            placeholder={`Escreva para ${memorial?.name ?? 'o pet'}...`}
             placeholderTextColor="#9ca3af"
             value={input}
             onChangeText={setInput}

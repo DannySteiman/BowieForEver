@@ -3,6 +3,7 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import Anthropic from '@anthropic-ai/sdk';
 import { defineSecret } from 'firebase-functions/params';
 import { Expo } from 'expo-server-sdk';
+import { buildBowieSystemPrompt } from './bowiePersona';
 
 const anthropicApiKey = defineSecret('ANTHROPIC_API_KEY');
 
@@ -31,34 +32,28 @@ export const generateAIResponse = onDocumentCreated(
       .limit(21)
       .get();
 
-    const contextMemories = memoriesSnap.docs
+    const contextLines = memoriesSnap.docs
       .filter((d) => d.id !== memoryId)
       .slice(0, 20)
-      .map((d) => d.data().text as string)
+      .map((d) => `- ${d.data().text as string}`)
       .filter(Boolean)
-      .join('\n- ');
+      .join('\n');
 
     const petName = memorial.name as string;
-    const petSpecies = (memorial.species as string) || 'pet';
-
-    const systemPrompt = `Você é ${petName}, um ${petSpecies} muito amado que já partiu.
-Você fala de forma carinhosa, brincalhona e saudosa, em mensagens muito curtas (máximo 3 frases).
-Responda sempre na mesma língua da lembrança enviada pela pessoa.
-Mostre amor, gratidão e alegria ao lembrar dos momentos juntos.
-${contextMemories ? `\nLembranças que as pessoas compartilharam sobre você:\n- ${contextMemories}` : ''}`;
+    const systemPrompt = buildBowieSystemPrompt(petName, contextLines);
 
     let aiText = '';
     try {
       const anthropic = new Anthropic({ apiKey: anthropicApiKey.value() });
       const response = await anthropic.messages.create({
         model: 'claude-sonnet-4-6',
-        max_tokens: 500,
+        max_tokens: 300,
         system: systemPrompt,
-        messages: [{ role: 'user', content: memoryData.text }],
+        messages: [{ role: 'user', content: memoryData.text as string }],
       });
       aiText = response.content[0].type === 'text' ? response.content[0].text : '';
     } catch (err) {
-      console.error(`[aiPersona] Anthropic API error for memory ${memoryId}:`, err);
+      console.error(`[aiPersona] Anthropic error for memory ${memoryId}:`, err);
       return;
     }
 
@@ -71,6 +66,7 @@ ${contextMemories ? `\nLembranças que as pessoas compartilharam sobre você:\n-
       },
     });
 
+    // Push notifications
     const memberIds: string[] = (memorial.memberIds as string[]) ?? [];
     const authorId = memoryData.authorId as string;
     const expo = new Expo();
@@ -87,14 +83,14 @@ ${contextMemories ? `\nLembranças que as pessoas compartilharam sobre você:\n-
 
     if (tokens.length > 0) {
       try {
-        const messages = tokens.map((to) => ({
+        const msgs = tokens.map((to) => ({
           to,
           sound: 'default' as const,
           title: `Nova lembrança de ${memoryData.authorName as string}`,
           body: (memoryData.text as string).slice(0, 80),
           data: { memorialId },
         }));
-        const chunks = expo.chunkPushNotifications(messages);
+        const chunks = expo.chunkPushNotifications(msgs);
         for (const chunk of chunks) {
           await expo.sendPushNotificationsAsync(chunk);
         }

@@ -3,7 +3,7 @@ import { View, Text, Pressable, Switch, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { getMemorial, updateMemorial } from '@bowie/firebase';
-import { useAuthStore } from '../../../../../stores/authStore';
+import { useAuthStore } from '../../../../stores/authStore';
 import type { Memorial } from '@bowie/firebase';
 
 export default function MemorialSettingsScreen() {

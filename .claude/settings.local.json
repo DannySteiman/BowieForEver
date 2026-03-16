@@ -24,7 +24,17 @@
       "mcp__playwright__browser_file_upload",
       "mcp__playwright__browser_console_messages",
       "Bash(npx firebase:*)",
-      "Bash(GOOGLE_APPLICATION_CREDENTIALS=\"C:/Users/user/Documents/BowieForEver/service-account.json\" npx firebase:*)"
+      "Bash(GOOGLE_APPLICATION_CREDENTIALS=\"C:/Users/user/Documents/BowieForEver/service-account.json\" npx firebase:*)",
+      "Bash(git:*)",
+      "WebFetch(domain:localhost)",
+      "Bash(curl:*)",
+      "mcp__playwright__browser_install",
+      "Bash(tasklist:*)",
+      "Bash(where node:*)",
+      "Bash(npx:*)",
+      "mcp__playwright__browser_wait_for",
+      "Bash(firebase secrets:set:*)",
+      "Bash(firebase:*)"
     ]
   }
 }

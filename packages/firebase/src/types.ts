@@ -16,6 +16,37 @@ export interface MemorialMember {
 
 export type PresenceEnvironment = 'field' | 'park' | 'white' | 'night';
 
+// ─── Pet Asset System ────────────────────────────────────────────────────────
+
+export type PetAssetStatus =
+  | 'not_started'
+  | 'uploading'
+  | 'processing'
+  | 'ready'
+  | 'failed';
+
+export interface PetAsset {
+  status: PetAssetStatus;
+  sourcePhotoUrls: string[];
+  cutoutUrl?: string;
+  previewUrl?: string;
+  animationAssetUrl?: string;
+  generatedAt?: Timestamp;
+  failureReason?: string;
+  version?: number;
+}
+
+export interface PetAnalysis {
+  dominantColors?: string[];
+  earType?: string;
+  furPattern?: string;
+  bodyType?: string;
+  faceShape?: string;
+  confidence?: number;
+}
+
+// ─── Memorial ────────────────────────────────────────────────────────────────
+
 export interface Memorial {
   id: string;
   name: string;
@@ -28,6 +59,8 @@ export interface Memorial {
   aiEnabled: boolean;
   aiPersonaPrompt?: string;
   environment?: PresenceEnvironment;
+  petAsset?: PetAsset;
+  petAnalysis?: PetAnalysis;
   createdAt: Timestamp;
 }
 

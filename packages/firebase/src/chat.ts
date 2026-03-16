@@ -1,6 +1,7 @@
 import {
   collection, addDoc, onSnapshot,
   query, orderBy, serverTimestamp, limit,
+  getDocs, writeBatch,
 } from 'firebase/firestore';
 import { db } from './config';
 import type { ChatMessage } from './types';
@@ -15,6 +16,14 @@ export async function addChatMessage(
     { memorialId, role, text, createdAt: serverTimestamp() }
   );
   return ref.id;
+}
+
+export async function clearChat(memorialId: string): Promise<void> {
+  const chatRef = collection(db, 'memorials', memorialId, 'chat');
+  const snapshot = await getDocs(chatRef);
+  const batch = writeBatch(db);
+  snapshot.docs.forEach(doc => batch.delete(doc.ref));
+  await batch.commit();
 }
 
 export function subscribeToChat(

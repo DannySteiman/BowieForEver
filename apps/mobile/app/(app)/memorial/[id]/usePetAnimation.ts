@@ -5,7 +5,6 @@ import {
   withTiming,
   withSequence,
   withDelay,
-  Easing,
 } from 'react-native-reanimated';
 
 export type PetState = 'breathing' | 'tailWag' | 'lying' | 'observing';
@@ -16,15 +15,9 @@ export function usePetAnimation() {
   const translateY = useSharedValue(0);
 
   function breathe() {
-    scale.value = withRepeat(
-      withTiming(1.04, { duration: 3000, easing: Easing.inOut(Easing.sine) }),
-      -1, true
-    );
+    scale.value = withRepeat(withTiming(1.04, { duration: 3000 }), -1, true);
     rotate.value = withTiming(0, { duration: 500 });
-    translateY.value = withRepeat(
-      withTiming(-4, { duration: 3000, easing: Easing.inOut(Easing.sine) }),
-      -1, true
-    );
+    translateY.value = withRepeat(withTiming(-4, { duration: 3000 }), -1, true);
   }
 
   function tailWag() {
@@ -38,7 +31,7 @@ export function usePetAnimation() {
   }
 
   function lying() {
-    translateY.value = withTiming(20, { duration: 800, easing: Easing.out(Easing.cubic) });
+    translateY.value = withTiming(20, { duration: 800 });
     scale.value = withTiming(1.1, { duration: 800 });
     rotate.value = withTiming(0, { duration: 500 });
   }
@@ -50,6 +43,21 @@ export function usePetAnimation() {
       withTiming(8, { duration: 600 }),
       withDelay(1500, withTiming(0, { duration: 600 }))
     );
+  }
+
+  // Exposed triggers for tap/long-press interactions (Sprint 006)
+  function triggerTailWag() {
+    tailWag();
+    setTimeout(() => breathe(), 2000);
+  }
+
+  function triggerLying() {
+    lying();
+    setTimeout(() => breathe(), 3000);
+  }
+
+  function triggerBreathe() {
+    breathe();
   }
 
   useEffect(() => {
@@ -65,5 +73,5 @@ export function usePetAnimation() {
     return () => clearInterval(interval);
   }, []);
 
-  return { scale, rotate, translateY };
+  return { scale, rotate, translateY, triggerTailWag, triggerLying, triggerBreathe };
 }

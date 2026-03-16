@@ -31,6 +31,10 @@ export async function createMemorial(data: {
     members: [{ userId: data.ownerId, role: 'owner' }],
     aiEnabled: true,
     heroImageUrl: null,
+    petAsset: {
+      status: 'not_started',
+      sourcePhotoUrls: [],
+    },
     createdAt: serverTimestamp(),
   });
   return docRef.id;
@@ -81,7 +85,7 @@ export async function addMemberToMemorial(
 
 export async function updateMemorial(
   memorialId: string,
-  data: Partial<Pick<Memorial, 'aiEnabled' | 'name' | 'species' | 'breed' | 'heroImageUrl' | 'environment'>>
+  data: Partial<Pick<Memorial, 'aiEnabled' | 'name' | 'species' | 'breed' | 'heroImageUrl' | 'environment' | 'petAsset'>>
 ): Promise<void> {
   await updateDoc(doc(db, 'memorials', memorialId), data);
 }
