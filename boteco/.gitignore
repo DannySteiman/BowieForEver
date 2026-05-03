@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+*.log
+.env
+.env.local
+.vscode/
+.idea/
+
+# Lock files for in-progress work
+~$*.xlsx
+~$*.docx
+.~lock.*
